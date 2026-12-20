@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SessionKeeper</title>
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img src="icons/128.png" alt="" width="34" height="34">
+    <h1>SessionKeeper</h1>
+    <span id="count" role="status"></span>
+  </header>
+  <main></main>
+  <p id="error" role="alert" hidden>Couldn't save the change. Please try again.</p>
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>
+    <span>Sign in to each site in this browser first. Requests continue even when you close the tabs.</span>
+  </footer>
+  <template>
+    <section>
+      <div class="row">
+        <div class="icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use></use></svg>
+        </div>
+        <div class="identity">
+          <h2></h2>
+          <div class="host"></div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" role="switch">
+          <span></span>
+        </label>
+      </div>
+      <div class="row details">
+        <div class="schedule">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <select></select>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </div>
+        <span class="status" role="status"></span>
+      </div>
+      <p class="issue" role="alert" hidden></p>
+    </section>
+  </template>
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="portal" viewBox="0 0 24 24">
+      <path d="m3 8 9-5 9 5v1H3zM5 12v5m5-5v5m4-5v5m5-5v5M3 20h18"/>
+    </symbol>
+    <symbol id="get" viewBox="0 0 24 24">
+      <path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/>
+    </symbol>
+  </svg>
+</body>
+</html>
