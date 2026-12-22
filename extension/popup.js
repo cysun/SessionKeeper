@@ -1,4 +1,4 @@
-import { intervals, outcomes, settings, sites } from "./sites.js";
+import { getSite, outcomes, settings, sites } from "./sites.js";
 
 const count = document.querySelector("#count");
 const error = document.querySelector("#error");
@@ -16,42 +16,59 @@ async function change(message) {
   }
 }
 
-for (const { id, name, url } of sites) {
+for (const site of sites) {
+  const { id, name, host, intervals } = site;
   const card = document.querySelector("template").content.firstElementChild.cloneNode(true);
   card.dataset.site = id;
   card.querySelector("use").setAttribute("href", "#" + id);
   card.querySelector("h2").textContent = name;
-  card.querySelector(".host").textContent = new URL(url).hostname;
+  card.querySelector(".host").textContent = host;
 
-  const toggle = card.querySelector("input");
+  const toggle = card.querySelector(".switch input");
   toggle.setAttribute("aria-label", "Keep " + name + " active");
   toggle.onchange = () => change({ type: "toggle", id, enabled: toggle.checked });
 
-  const select = card.querySelector("select");
-  select.setAttribute("aria-label", name + " request interval");
-  for (const minutes of intervals) select.add(new Option("Every " + minutes + " min", minutes));
+  const select = card.querySelector(".schedule select");
+  select.setAttribute("aria-label", site === getSite ? "GET idle interval" : name + " request interval");
+  for (const minutes of intervals) {
+    const label = site === getSite ? `After ${minutes} min idle` : `Every ${minutes} min`;
+    select.add(new Option(label, minutes));
+  }
   select.onchange = () => change({ type: "interval", id, minutes: Number(select.value) });
 
   cards.set(id, card);
   document.querySelector("main").append(card);
 }
 
+function statusLabel(site, { enabled, result, checkedAt, idleStatus }) {
+  if (!enabled) return "Off";
+  if (site === getSite) {
+    if (idleStatus === "noTab") return "No GET tab";
+    if (idleStatus === "paused") return "Refresh paused";
+    return checkedAt ? "Refresh " + time.format(checkedAt) : "";
+  }
+  if (result && result !== "ok") return "Retry scheduled";
+  return checkedAt ? "Sent " + time.format(checkedAt) : "Sending…";
+}
+
 async function refresh() {
   const all = await chrome.storage.local.get([...cards.keys()]);
   let enabledCount = 0;
-  for (const [id, card] of cards) {
-    const { enabled, minutes, checkedAt, result } = settings(all[id]);
+  for (const site of sites) {
+    const card = cards.get(site.id);
+    const state = settings(site, all[site.id]);
+    const { enabled, minutes, checkedAt, result, idleStatus } = state;
     if (enabled) enabledCount++;
-    card.querySelector("input").checked = enabled;
-    card.querySelector("select").value = String(minutes);
+    card.querySelector(".switch input").checked = enabled;
+    card.querySelector(".schedule select").value = String(minutes);
     const status = card.querySelector(".status");
     const issue = card.querySelector(".issue");
     const problem = result && result !== "ok";
-    issue.hidden = !problem;
     issue.textContent = problem ? outcomes[result]?.label : "";
-    status.className = "status" + (problem ? " warn" : enabled ? " on" : "");
-    status.textContent = !enabled ? "Off" : problem ? "Retry scheduled"
-      : checkedAt ? "Sent " + time.format(checkedAt) : "Sending…";
+    if (enabled && idleStatus === "paused") issue.textContent = "If this persists, save your work and reopen the GET tabs.";
+    issue.hidden = !issue.textContent;
+    status.className = "status" + (problem || idleStatus ? " warn" : enabled ? " on" : "");
+    status.textContent = statusLabel(site, state);
     status.title = checkedAt ? new Date(checkedAt).toLocaleString() : "";
   }
   count.textContent = enabledCount + " of " + cards.size + " on";

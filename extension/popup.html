@@ -17,7 +17,7 @@
   <p id="error" role="alert" hidden>Couldn't save the change. Please try again.</p>
   <footer>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>
-    <span>Sign in to each site in this browser first. Requests continue even when you close the tabs.</span>
+    <span>Sign in to each site in this browser first. Keep a GET tab open for refreshes.</span>
   </footer>
   <template>
     <section>
@@ -42,6 +42,7 @@
         </div>
         <span class="status" role="status"></span>
       </div>
+      <p class="idle-note">Activity restarts the timer. Refreshing the last GET tab you used can discard unsaved edits.</p>
       <p class="issue" role="alert" hidden></p>
     </section>
   </template>

@@ -1,6 +1,6 @@
 {
   "name": "session-keeper",
-  "version": "0.1.0",
+  "version": "0.1.5",
   "description": "Opt-in, per-site session keep-alives for Chrome and Edge",
   "private": true,
   "type": "module",

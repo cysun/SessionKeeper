@@ -1,30 +1,36 @@
-// Requests use fixed destinations, independent of popup messages and open tabs.
-export const sites = [
-  {
-    id: "portal",
-    name: "MyCalStateLA",
-    url: "https://csula.sharepoint.com/sites/MyCalStateLA/_api/web?$select=Id",
-    accept: "application/json;odata=nometadata",
-    identify: identifySharePoint
-  },
-  {
-    id: "get",
-    name: "GET",
-    url: "https://cmsweb.calstatela.edu/psc/CLAPRD/EMPLOYEE/SA/c/NUI_FRAMEWORK.PT_LANDINGPAGE.GBL?",
-    accept: "text/html",
-    identify: identifyPeopleSoft
-  }
-];
+const intervals = [5, 10, 15];
 
-export const intervals = [2, 5, 10, 15];
-export const defaults = { enabled: false, minutes: 5, result: null, checkedAt: null };
+export const portal = {
+  id: "portal",
+  name: "MyCalStateLA",
+  host: "csula.sharepoint.com",
+  intervals
+};
 
-export function settings(value) {
+export const getSite = {
+  id: "get",
+  name: "GET",
+  host: "cmsweb.calstatela.edu",
+  intervals
+};
+
+export const sites = [portal, getSite];
+
+export function settings(site, value = {}) {
+  const minutes = site.intervals.includes(value?.minutes) ? value.minutes : 5;
+  const enabled = value?.enabled === true;
+  const checkedAt = Number.isFinite(value?.checkedAt) ? value.checkedAt : null;
+  if (site === portal) return { enabled, minutes, checkedAt, result: value?.result ?? null };
+
+  // Older GET settings included a request result even when no method was
+  // selected. Only users who opted into page refresh should inherit it.
+  const legacyRequest = (value?.result !== undefined || value?.mode !== undefined) && value.mode !== "refresh";
+  const idleStatus = ["noTab", "paused"].includes(value?.idleStatus) ? value.idleStatus : null;
   return {
-    ...defaults,
-    ...value,
-    enabled: value?.enabled === true,
-    minutes: intervals.includes(value?.minutes) ? value.minutes : defaults.minutes
+    enabled: enabled && !legacyRequest,
+    minutes,
+    checkedAt: legacyRequest ? null : checkedAt,
+    idleStatus
   };
 }
 
@@ -42,24 +48,16 @@ function identifySharePoint(text) {
   }
 }
 
-function identifyPeopleSoft(text) {
-  if (isLogin(text)) return "login";
-  // No DOM insertion or script execution. Check for PeopleSoft page/form markers.
-  const form = /\b(?:id|name)\s*=\s*["'](?:ICSID|ICStateNum|PTNUI_LAND_WRK[^"']*|PT_LOGOUT_MENU)["']/i.test(text);
-  const homepage = /<title[^>]*>\s*Homepage\s*<\/title>/i.test(text) && /PeopleSoft|PTNUI_|PT_LANDINGPAGE/i.test(text);
-  return form || homepage ? "ok" : "unknown";
-}
-
-export async function requestSite(site, signal) {
+export async function requestPortal(signal) {
   const timeout = AbortSignal.timeout(15_000);
   try {
-    const response = await fetch(site.url, {
+    const response = await fetch(`https://${portal.host}/sites/MyCalStateLA/_api/web?$select=Id`, {
       method: "GET",
       credentials: "include",
       cache: "no-store",
       redirect: "manual",
       referrerPolicy: "no-referrer",
-      headers: { Accept: site.accept },
+      headers: { Accept: "application/json;odata=nometadata" },
       signal: AbortSignal.any([signal, timeout])
     });
     // Never follow an authentication redirect or claim an arbitrary 200 is a success.
@@ -69,7 +67,7 @@ export async function requestSite(site, signal) {
     if ([401, 403].includes(response.status)) return "login";
     if (response.status === 429) return "limited";
     if (!response.ok) return response.status >= 500 ? "server" : "rejected";
-    return site.identify(await response.text());
+    return identifySharePoint(await response.text());
   } catch {
     return timeout.aborted ? "timeout" : "network";
   }
